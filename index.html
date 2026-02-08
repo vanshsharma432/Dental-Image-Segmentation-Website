@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dental Segmentation Tool</title>
+    <style>
+        :root {
+            --color-white: rgba(255, 255, 255, 1);
+            --color-black: rgba(0, 0, 0, 1);
+            --color-cream-50: rgba(252, 252, 249, 1);
+            --color-cream-100: rgba(255, 255, 253, 1);
+            --color-gray-200: rgba(245, 245, 245, 1);
+            --color-gray-300: rgba(167, 169, 169, 1);
+            --color-charcoal-700: rgba(31, 33, 33, 1);
+            --color-charcoal-800: rgba(38, 40, 40, 1);
+            --color-slate-900: rgba(19, 52, 59, 1);
+            --color-teal-500: rgba(33, 128, 141, 1);
+            --color-teal-600: rgba(29, 116, 128, 1);
+            --color-brown-600-rgb: 94, 82, 64;
+            --color-teal-500-rgb: 33, 128, 141;
+
+            --color-background: var(--color-cream-50);
+            --color-surface: var(--color-cream-100);
+            --color-text: var(--color-slate-900);
+            --color-primary: var(--color-teal-500);
+            --color-primary-hover: var(--color-teal-600);
+            --color-border: rgba(var(--color-brown-600-rgb), 0.2);
+            --color-card-border: rgba(var(--color-brown-600-rgb), 0.12);
+
+            --font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --radius-base: 8px;
+            --radius-lg: 12px;
+            --space-16: 16px;
+            --space-24: 24px;
+            --space-32: 32px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-gray-400-rgb: 119, 124, 124;
+                --color-teal-300: rgba(50, 184, 198, 1);
+                --color-teal-400: rgba(45, 166, 178, 1);
+
+                --color-background: var(--color-charcoal-700);
+                --color-surface: var(--color-charcoal-800);
+                --color-text: var(--color-gray-200);
+                --color-primary: var(--color-teal-300);
+                --color-primary-hover: var(--color-teal-400);
+                --color-border: rgba(var(--color-gray-400-rgb), 0.3);
+                --color-card-border: rgba(var(--color-gray-400-rgb), 0.2);
+            }
+        }
+
+        [data-theme="dark"] {
+            --color-gray-400-rgb: 119, 124, 124;
+            --color-teal-300: rgba(50, 184, 198, 1);
+            --color-teal-400: rgba(45, 166, 178, 1);
+
+            --color-background: var(--color-charcoal-700);
+            --color-surface: var(--color-charcoal-800);
+            --color-text: var(--color-gray-200);
+            --color-primary: var(--color-teal-300);
+            --color-primary-hover: var(--color-teal-400);
+            --color-border: rgba(var(--color-gray-400-rgb), 0.3);
+            --color-card-border: rgba(var(--color-gray-400-rgb), 0.2);
+        }
+
+        [data-theme="light"] {
+            --color-background: var(--color-cream-50);
+            --color-surface: var(--color-cream-100);
+            --color-text: var(--color-slate-900);
+            --color-primary: var(--color-teal-500);
+            --color-primary-hover: var(--color-teal-600);
+            --color-border: rgba(var(--color-brown-600-rgb), 0.2);
+            --color-card-border: rgba(var(--color-brown-600-rgb), 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family-base);
+            background: var(--color-background);
+            color: var(--color-text);
+            padding: var(--space-24);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: var(--space-32);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: var(--space-16);
+            color: var(--color-text);
+        }
+
+        .subtitle {
+            color: var(--color-text);
+            opacity: 0.8;
+            font-size: 1.1rem;
+            margin-bottom: var(--space-16);
+        }
+
+        .model-info {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-base);
+            padding: var(--space-16);
+            margin-bottom: var(--space-24);
+        }
+
+        .model-badges {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: rgba(var(--color-teal-500-rgb), 0.1);
+            border: 1px solid var(--color-primary);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--color-primary);
+            font-weight: 500;
+        }
+
+        .upload-section {
+            background: var(--color-surface);
+            border: 2px dashed var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-32);
+            text-align: center;
+            margin-bottom: var(--space-24);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: var(--color-primary);
+            background: rgba(var(--color-teal-500-rgb), 0.05);
+        }
+
+        .upload-section.dragover {
+            border-color: var(--color-primary);
+            background: rgba(var(--color-teal-500-rgb), 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: var(--space-16);
+            opacity: 0.6;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--radius-base);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--color-primary);
+            color: var(--color-primary);
+            margin: 0 5px;
+            padding: 8px 16px;
+        }
+
+        .btn-outline:hover,
+        .btn-active {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .model-selector {
+            margin-bottom: var(--space-24);
+            text-align: center;
+        }
+
+        select {
+            padding: 10px 16px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-base);
+            background: var(--color-surface);
+            color: var(--color-text);
+            font-size: 1rem;
+            cursor: pointer;
+            min-width: 250px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: var(--space-24);
+            margin-top: var(--space-24);
+        }
+
+        .result-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-16);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-card h3 {
+            margin-bottom: var(--space-16);
+            color: var(--color-text);
+        }
+
+        .image-container {
+            position: relative;
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+            background-color: white; /* DEFAULT WHITE BACKGROUND */
+        }
+
+        .image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .metrics {
+            margin-top: var(--space-16);
+            padding: var(--space-16);
+            background: var(--color-background);
+            border-radius: var(--radius-base);
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .metric-label {
+            font-weight: 500;
+        }
+
+        .metric-value {
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .processing {
+            text-align: center;
+            padding: var(--space-32);
+            color: var(--color-text);
+        }
+
+        .spinner {
+            border: 3px solid var(--color-border);
+            border-top: 3px solid var(--color-primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto var(--space-16);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-section {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-24);
+            margin-top: var(--space-32);
+        }
+
+        .info-section h2 {
+            margin-bottom: var(--space-16);
+            color: var(--color-text);
+        }
+
+        .info-section p {
+            line-height: 1.6;
+            margin-bottom: 12px;
+            opacity: 0.9;
+        }
+
+        .model-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: var(--space-16);
+            margin-top: var(--space-16);
+        }
+
+        .model-card {
+            background: var(--color-background);
+            padding: var(--space-16);
+            border-radius: var(--radius-base);
+            border: 1px solid var(--color-border);
+        }
+
+        .model-card h4 {
+            color: var(--color-primary);
+            margin-bottom: 8px;
+        }
+
+        .model-card .iou-score {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--color-text);
+            margin: 8px 0;
+        }
+
+        .demo-note {
+            background: rgba(var(--color-teal-500-rgb), 0.1);
+            border: 1px solid var(--color-primary);
+            border-radius: var(--radius-base);
+            padding: var(--space-16);
+            margin-top: var(--space-24);
+            text-align: center;
+        }
+
+        nav {
+            background: var(--color-surface);
+            border-bottom: 1px solid var(--color-card-border);
+            padding: var(--space-16) var(--space-24);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-brand {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--color-text);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: var(--space-24);
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--color-text);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--color-primary);
+        }
+
+        .theme-toggle {
+            background: var(--color-background);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-base);
+            padding: 8px 12px;
+            cursor: pointer;
+            color: var(--color-text);
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .section {
+            min-height: 100vh;
+            padding: var(--space-32) var(--space-24);
+        }
+
+        .hero {
+            text-align: center;
+            padding: 80px var(--space-24);
+            background: linear-gradient(135deg, rgba(var(--color-teal-500-rgb), 0.1) 0%, rgba(var(--color-teal-500-rgb), 0.05) 100%);
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: var(--space-24);
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            margin-bottom: var(--space-32);
+            opacity: 0.9;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: var(--space-16);
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-large {
+            padding: 16px 32px;
+            font-size: 1.1rem;
+        }
+
+        .btn-outline.large {
+            background: transparent;
+            border: 2px solid var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--space-24);
+            margin-top: var(--space-32);
+        }
+
+        .feature-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-24);
+            text-align: center;
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: var(--space-16);
+        }
+
+        .feature-card h3 {
+            margin-bottom: var(--space-16);
+        }
+
+        .about-content {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .pdf-viewer {
+            background: var(--color-surface);
+            border: 1px solid var(--color-card-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-24);
+            margin-top: var(--space-24);
+            text-align: center;
+        }
+
+        .pdf-link {
+            display: inline-block;
+            margin-top: var(--space-16);
+            padding: 12px 24px;
+            background: var(--color-primary);
+            color: white;
+            text-decoration: none;
+            border-radius: var(--radius-base);
+            font-weight: 500;
+            transition: background 0.3s ease;
+        }
+
+        .pdf-link:hover {
+            background: var(--color-primary-hover);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .nav-links {
+                gap: var(--space-16);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <a href="#home" class="nav-brand">🦷 Dental AI</a>
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#tool">Tool</a>
+            <a href="#about">About</a>
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+        </div>
+    </nav>
+
+    <section id="home" class="hero">
+        <h1>🦷 Dental AI Segmentation</h1>
+        <p>Advanced Teeth Segmentation using State-of-the-Art Deep Learning</p>
+        <p style="font-size: 1.1rem; max-width: 700px; margin: 0 auto var(--space-32);">
+            Leverage cutting-edge AI models to accurately segment teeth from dental images.
+            Compare U-Net, YOLO, and DeepLab architectures with research-backed performance metrics.
+        </p>
+        <div class="cta-buttons">
+            <a href="#tool" class="btn btn-large">Try the Tool</a>
+            <a href="#about" class="btn btn-large btn-outline large">Read Research</a>
+        </div>
+
+        <div class="features-grid" style="margin-top: 60px;">
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>High Accuracy</h3>
+                <p>Up to 94.13% IoU with Enhanced U-Net architecture, validated on 520+ images</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Multiple Models</h3>
+                <p>Choose from U-Net, YOLOv8, YOLO11, and DeepLabv3 for different use cases</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔬</div>
+                <h3>Research-Backed</h3>
+                <p>Based on comprehensive comparative study of deep learning architectures</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="tool" class="section">
+        <div class="container">
+            <header style="margin-bottom: 0;">
+                <h1>🦷 Dental Segmentation Tool</h1>
+                <p class="subtitle">Advanced Teeth Segmentation using Deep Learning</p>
+                <div class="model-info">
+                    <p><strong>Based on Research:</strong> Comparative Study of U-Net, YOLOv8, YOLO11, and DeepLabv3</p>
+                    <div class="model-badges">
+                        <span class="badge">U-Net (Enhanced): IoU 0.9413</span>
+                        <span class="badge">YOLO11l: IoU 0.9236</span>
+                        <span class="badge">YOLOv8s: IoU 0.9124</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="model-selector">
+                <label for="modelSelect"><strong>Select Segmentation Model:</strong></label>
+                <select id="modelSelect">
+                    <option value="unet_enhanced">U-Net (Enhanced)</option>
+                    <option value="unet_basic">U-Net (Standard/ResNet)</option>
+                    <option value="deeplabv3">DeepLabv3</option>
+                    <option value="yolo11s">YOLO11 Small</option>
+                    <option value="yolo11l">YOLO11 Large</option>
+                    <option value="yolov8s">YOLOv8 Small</option>
+                    <option value="yolov8l">YOLOv8 Large</option>
+                </select>
+            </div>
+
+            <div class="model-selector">
+                <label><strong>Result Background:</strong></label>
+                <button class="btn btn-outline" id="bg-white" onclick="setBackground('white')">White (Default)</button>
+                <button class="btn btn-outline" id="bg-black" onclick="setBackground('black')">Black</button>
+                <span class="badge" style="margin-left: 10px;">Inference: 512x512 PX</span>
+            </div>
+
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📸</div>
+                <h3>Upload Teeth Image</h3>
+                <p>Click to browse or drag and drop an image of smiling teeth</p>
+                <input type="file" id="fileInput" accept="image/*">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">Choose Image</button>
+            </div>
+
+            <div id="results" style="display: none;">
+                <h2 style="margin-bottom: var(--space-16);">Segmentation Results</h2>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>Original Image</h3>
+                        <div class="image-container" style="background: transparent;">
+                            <img id="originalImage" alt="Original">
+                        </div>
+                    </div>
+                    <div class="result-card">
+                        <h3>Segmented Teeth</h3>
+                        <div class="image-container" id="resContainer" style="background-color: white;">
+                            <img id="resultImage" alt="Segmentation Result" style="object-fit: contain; width: 100%; height: 100%;">
+                        </div>
+                        <div class="metrics">
+                            <div class="metric-item">
+                                <span class="metric-label">Model:</span>
+                                <span class="metric-value" id="modelName">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">IoU Score:</span>
+                                <span class="metric-value" id="iouScore">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Pixel Accuracy:</span>
+                                <span class="metric-value" id="pixelAccuracy">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Processing Time:</span>
+                                <span class="metric-value" id="processingTime">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="processing" class="processing" style="display: none;">
+                <div class="spinner"></div>
+                <p>Processing image with <span id="processingModel"></span>...</p>
+                <p style="font-size: 0.9rem; opacity: 0.7;">Running deep learning inference on server...</p>
+            </div>
+
+            <div class="demo-note">
+                <strong>⚠️ Research Demo:</strong> This tool connects to live FastAPI servers hosting the models.
+                All images are resized to 512x512 for inference.
+            </div>
+
+            <div class="info-section">
+                <h2>About This Tool</h2>
+                <p>This dental segmentation tool is based on comprehensive research comparing multiple state-of-the-art
+                    deep learning architectures for teeth segmentation in smiling facial images.</p>
+
+                <h3 style="margin-top: var(--space-24); margin-bottom: var(--space-16);">Model Comparison</h3>
+                <div class="model-comparison">
+                    <div class="model-card">
+                        <h4>U-Net (Enhanced)</h4>
+                        <div class="iou-score">0.9413</div>
+                        <p>Best accuracy with encoder-decoder architecture and improved loss function.</p>
+                        <p><strong>Pixel Acc:</strong> 98.26%</p>
+                    </div>
+                    <div class="model-card">
+                        <h4>YOLO11 Large</h4>
+                        <div class="iou-score">0.9236</div>
+                        <p>Highest performing YOLO model with C3k2 blocks and C2PSA attention units.</p>
+                        <p><strong>Pixel Acc:</strong> 97.72%</p>
+                    </div>
+                    <div class="model-card">
+                        <h4>DeepLabv3</h4>
+                        <div class="iou-score">0.9259</div>
+                        <p>Strong foundation model with Atrous Spatial Pyramid Pooling.</p>
+                        <p><strong>Pixel Acc:</strong> 97.79%</p>
+                    </div>
+                    <div class="model-card">
+                        <h4>YOLOv8 Small</h4>
+                        <div class="iou-score">0.9124</div>
+                        <p>Fastest real-time segmentation model for low-latency applications.</p>
+                        <p><strong>Pixel Acc:</strong> 97.25%</p>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: var(--space-24); margin-bottom: var(--space-16);">Research Dataset</h3>
+                <p>The models were trained on 520 RGB images of smiling faces across varying age groups, with images
+                    preprocessed to 256×256 pixels and split into train (80%), test (10%), and validation (10%)
+                    datasets.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="section" style="background: var(--color-background);">
+        <div class="container about-content">
+            <h1 style="text-align: center; margin-bottom: var(--space-32);">About This Research</h1>
+
+            <div class="info-section">
+                <h2>Research Overview</h2>
+                <p>This tool is based on a comprehensive comparative study titled <strong>"Dental Image Segmentation
+                        Model: A Comparative Study of Deep Learning Architectures"</strong> by Akshat Kumar and Vansh
+                    Sharma from AICTE IDEA Lab, Guru Gobind Singh Indraprastha University, New Delhi.</p>
+
+                <h3 style="margin-top: var(--space-24); margin-bottom: var(--space-16);">Performance Highlights</h3>
+                <div class="model-comparison">
+                    <div class="model-card">
+                        <h4>🥇 U-Net (Enhanced)</h4>
+                        <div class="iou-score">94.13%</div>
+                        <p><strong>Best Overall</strong> - Highest accuracy with optimized loss function</p>
+                    </div>
+                    <div class="model-card">
+                        <h4>🥉 YOLO11s</h4>
+                        <div class="iou-score">92.28%</div>
+                        <p><strong>Balanced</strong> - Excellent speed-accuracy tradeoff</p>
+                    </div>
+                    <div class="model-card">
+                        <h4>🥈 DeepLabv3</h4>
+                        <div class="iou-score">92.59%</div>
+                        <p><strong>Strong Model</strong> - Comparable to U-Net</p>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: var(--space-32); margin-bottom: var(--space-16);">Authors</h3>
+                <p><strong>Akshat Kumar</strong> and <strong>Vansh Sharma</strong><br>
+                    AICTE IDEA Lab, University School of Information, Communication & Technology<br>
+                    Guru Gobind Singh Indraprastha University, New Delhi, India</p>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const PASSKEY = "Vansh027"; 
+
+        // --- 1. API CONFIGURATION (SEPARATE ENDPOINTS) ---
+        const apiConfig = {
+            'unet_basic': "https://vansh-vs-sharma-unet.hf.space/segment",
+            'unet_enhanced': "https://vansh-vs-sharma-unet-enhanced.hf.space/segment",
+            'deeplabv3': "https://vansh-vs-sharma-deeplabv3.hf.space/segment",
+            'yolo': "https://vansh-vs-sharma-dental-yolo.hf.space/segment"
+        };
+
+        // --- 2. MODEL MAPPING ---
+        const modelData = {
+            'unet_basic': { name: 'U-Net (Standard)', iou: '0.9364', accuracy: '98.12%', type: 'direct', key: 'unet_basic' },
+            'unet_enhanced': { name: 'U-Net (Enhanced)', iou: '0.9413', accuracy: '98.26%', type: 'direct', key: 'unet_enhanced' },
+            'deeplabv3': { name: 'DeepLabv3', iou: '0.9259', accuracy: '97.79%', type: 'direct', key: 'deeplabv3' },
+            'yolo11s': { name: 'YOLO11 Small', iou: '0.9228', accuracy: '97.69%', type: 'yolo', key: 'yolo', param: '11s' },
+            'yolo11l': { name: 'YOLO11 Large', iou: '0.9236', accuracy: '97.72%', type: 'yolo', key: 'yolo', param: '11l' },
+            'yolov8s': { name: 'YOLOv8 Small', iou: '0.9124', accuracy: '97.25%', type: 'yolo', key: 'yolo', param: 'v8s' },
+            'yolov8l': { name: 'YOLOv8 Large', iou: '0.9092', accuracy: '97.09%', type: 'yolo', key: 'yolo', param: 'v8l' }
+        };
+
+        // UI Variables
+        const themeToggle = document.getElementById('themeToggle');
+        const uploadSection = document.getElementById('uploadSection');
+        const modelSelect = document.getElementById('modelSelect');
+
+        // Theme Toggle
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.body.getAttribute('data-theme') === 'dark';
+            document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            themeToggle.textContent = isDark ? '🌙' : '☀️';
+        });
+
+        // Background Toggle
+        function setBackground(type) {
+            const container = document.getElementById('resContainer');
+            document.querySelectorAll('.btn-outline').forEach(b => b.classList.remove('btn-active'));
+            if(document.getElementById(`bg-${type}`)) document.getElementById(`bg-${type}`).classList.add('btn-active');
+            container.style.backgroundColor = type;
+        }
+        // Initialize Default Button
+        document.getElementById('bg-white').classList.add('btn-active');
+
+        // File Input Handling
+        document.getElementById('fileInput').onchange = (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        };
+        uploadSection.ondragover = (e) => { e.preventDefault(); uploadSection.style.borderColor = "var(--color-primary)"; };
+        uploadSection.ondragleave = () => { uploadSection.style.borderColor = "var(--color-border)"; };
+        uploadSection.ondrop = (e) => {
+            e.preventDefault();
+            uploadSection.style.borderColor = "var(--color-border)";
+            if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+        };
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) { alert('Please upload an image file'); return; }
+            const reader = new FileReader();
+            reader.onload = (e) => callSegmentationAPI(file, e.target.result);
+            reader.readAsDataURL(file);
+        }
+
+        // --- 3. API LOGIC ---
+        async function callSegmentationAPI(fileBlob, originalImageSrc) {
+            const selectedValue = modelSelect.value;
+            const model = modelData[selectedValue];
+
+            // UI Updates
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('processing').style.display = 'block';
+            document.getElementById('processingModel').textContent = model.name;
+
+            const formData = new FormData();
+            formData.append('file', fileBlob);
+
+            // Construct URL based on model type
+            let apiUrl = apiConfig[model.key];
+            if (model.type === 'yolo') {
+                apiUrl += `/${model.param}`; // Fix: Path parameter for YOLO (e.g. /v8s)
+            }
+
+            const startTime = Date.now();
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 
+                        'x-passkey': PASSKEY,
+                        'x-api-key': PASSKEY  // Send both headers for safety
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Server Error (${response.status}): ${errText}`);
+                }
+
+                const blob = await response.blob();
+                const maskUrl = URL.createObjectURL(blob);
+                const processingTime = ((Date.now() - startTime) / 1000).toFixed(2);
+
+                displayResults(maskUrl, originalImageSrc, model, processingTime);
+
+            } catch (error) {
+                console.error(error);
+                alert(`Error: ${error.message}`);
+                document.getElementById('processing').style.display = 'none';
+            }
+        }
+
+        function displayResults(maskUrl, originalSrc, model, time) {
+            document.getElementById('processing').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+
+            // Text Updates
+            document.getElementById('modelName').textContent = model.name;
+            document.getElementById('iouScore').textContent = model.iou;
+            document.getElementById('pixelAccuracy').textContent = model.accuracy;
+            document.getElementById('processingTime').textContent = time + 's';
+
+            // Image Updates
+            document.getElementById('originalImage').src = originalSrc;
+            document.getElementById('resultImage').src = maskUrl;
+        }
+    </script>
+</body>
+
+</html>
